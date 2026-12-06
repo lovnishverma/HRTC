@@ -118,6 +118,16 @@
   }
 
   /**
+   * Formats minutes from midnight in the user's selected 24h or 12h clock.
+   */
+  function formatMinutesAsClock(totalMins) {
+    const clamped = ((totalMins % 1440) + 1440) % 1440;
+    const h = Math.floor(clamped / 60);
+    const m = clamped % 60;
+    return formatTime(`${h}:${padTwo(m)}`);
+  }
+
+  /**
    * Returns current wall-clock minutes from midnight in IST (Asia/Kolkata).
    */
   function getCurrentIstMinutes() {
@@ -695,7 +705,10 @@
     titleEl.textContent = `${filteredMatches.length} ${
       filteredMatches.length === 1 ? "bus" : "buses"
     } found`;
-    subEl.textContent = `${state.source} → ${state.destination}${
+    const upcomingNote = state.filters.upcomingOnly
+      ? ` · after ${formatMinutesAsClock(nowIstMins)} IST`
+      : "";
+    subEl.textContent = `${state.source} → ${state.destination}${upcomingNote}${
       rawMatches.length !== filteredMatches.length
         ? ` (${rawMatches.length} total before filters)`
         : ""
@@ -1211,6 +1224,9 @@
     const upcomingBtn = document.getElementById("filter-upcoming-toggle");
     if (upcomingBtn) {
       upcomingBtn.classList.toggle("route-chip--active", Boolean(draft.upcomingOnly));
+      upcomingBtn.textContent = `Upcoming only (after ${formatMinutesAsClock(
+        getCurrentIstMinutes()
+      )} IST)`;
     }
     document
       .querySelectorAll("#filter-type-chips [data-bus-type]")

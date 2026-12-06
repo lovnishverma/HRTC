@@ -4,7 +4,7 @@
  * or cross-origin requests; provides offline navigation fallback.
  */
 
-const CACHE_VERSION = "hrtc-timetable-v2";
+const CACHE_VERSION = "hrtc-timetable-v3";
 
 const APP_SHELL_ASSETS = [
   "./",
