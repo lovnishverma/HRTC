@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>HRTC Bus Timetable — Himachal Pradesh Route &amp; Schedule Finder</title>
   <meta name="description" content="Fast, offline-ready mobile timetable to search 980+ Himachal Pradesh HRTC bus routes, departure times, intermediate stops, and depot schedules.">
+  <meta name="keywords" content="HRTC, Himachal Pradesh bus timetable, HRTC schedule, Shimla bus, Manali bus, Chandigarh HRTC">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="HRTC Bus Timetable — Himachal Pradesh Route &amp; Schedule Finder">
+  <meta property="og:description" content="Search 980 HRTC scheduled bus routes across 858 Himachal stops and 30 depots. Fast, mobile-first, and offline-ready.">
+  <meta property="og:image" content="./icons/icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="HRTC Bus Timetable — Himachal Schedule Finder">
+  <meta name="twitter:description" content="Search 980 HRTC bus routes across 858 stops and 30 depots offline.">
+  <meta name="twitter:image" content="./icons/icon-512.png">
   <meta name="theme-color" content="#0b3c6d" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
   <meta name="mobile-web-app-capable" content="yes">
@@ -237,6 +246,10 @@
         </button>
         <h2 id="explore-detail-title" class="section-title" style="margin-top:10px;"></h2>
         <p id="explore-detail-sub" class="results-summary-sub"></p>
+        <div id="explore-station-actions" class="explore-quick-actions hidden">
+          <button type="button" id="explore-set-from-btn" class="btn btn-primary btn-sm">Set as From</button>
+          <button type="button" id="explore-set-to-btn" class="btn btn-secondary btn-sm">Set as To</button>
+        </div>
       </div>
 
       <div id="explore-results"></div>
@@ -291,6 +304,7 @@
       <!-- App & Offline Status -->
       <div class="card">
         <h2 class="card-title">App &amp; Offline Access</h2>
+        <div id="pwa-cache-badge" class="cache-status-pill">Checking offline cache...</div>
         <p id="pwa-status-text" class="card-subtitle">Checking installation &amp; offline status...</p>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
           <button type="button" id="info-install-btn" class="btn btn-primary btn-sm">
@@ -415,6 +429,13 @@
             <button type="button" class="route-chip" data-time-window="afternoon">Afternoon (12:00–16:59)</button>
             <button type="button" class="route-chip" data-time-window="evening">Evening (17:00–20:59)</button>
             <button type="button" class="route-chip" data-time-window="night">Night (21:00–04:59)</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <h3 class="section-title" style="margin-bottom:8px;">Schedule Timing</h3>
+          <div class="chip-row">
+            <button type="button" id="filter-upcoming-toggle" class="route-chip">Upcoming departures only (IST)</button>
           </div>
         </div>
 

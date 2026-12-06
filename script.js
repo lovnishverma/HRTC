@@ -99,11 +99,136 @@
     return `${hours} Hrs ${mins} Mins`;
   }
 
+  /**
+   * Formats a minute count as "X Hrs Y Mins".
+   */
+  function formatMinutesDuration(totalMins) {
+    const hours = Math.floor(totalMins / 60);
+    const mins = totalMins % 60;
+    return `${hours} Hrs ${mins} Mins`;
+  }
+
+  /**
+   * Converts "HH:MM" to minutes from midnight.
+   */
+  function timeToMinutes(timeStr) {
+    if (!timeStr || !/^\d{1,2}:\d{2}$/.test(timeStr)) return -1;
+    const [h, m] = timeStr.split(":").map(Number);
+    return h * 60 + m;
+  }
+
+  /**
+   * Returns current wall-clock minutes from midnight in IST (Asia/Kolkata).
+   */
+  function getCurrentIstMinutes() {
+    try {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Kolkata",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).formatToParts(new Date());
+      const hour = Number(parts.find((p) => p.type === "hour").value) % 24;
+      const minute = Number(parts.find((p) => p.type === "minute").value);
+      return hour * 60 + minute;
+    } catch (_) {
+      const now = new Date();
+      return now.getHours() * 60 + now.getMinutes();
+    }
+  }
+
+  /**
+   * Finds real 1-stop connecting bus journeys (Source -> Hub -> Destination)
+   * within a layover window (default 20–240 mins).
+   */
+  function findConnectingRoutes(
+    sourceStop,
+    destStop,
+    minLayoverMins = 20,
+    maxLayoverMins = 240
+  ) {
+    const timetable = getTimetable();
+    if (!sourceStop || !destStop || sourceStop === destStop) return [];
+
+    // Pre-index legs arriving at destStop by intermediate hub stop
+    const legsToDestByHub = new Map();
+    for (const bus2 of timetable) {
+      const stops = bus2.route;
+      const destIdx = stops.findIndex((s) => s.stop === destStop);
+      if (destIdx <= 0) continue;
+      for (let i = 0; i < destIdx; i++) {
+        const hub = stops[i].stop;
+        if (hub === sourceStop || hub === destStop) continue;
+        if (!legsToDestByHub.has(hub)) legsToDestByHub.set(hub, []);
+        legsToDestByHub.get(hub).push({
+          bus: bus2,
+          hubDep: stops[i].departureTime,
+          destArr: stops[destIdx].departureTime,
+        });
+      }
+    }
+
+    const bestByBusPair = new Map();
+    for (const bus1 of timetable) {
+      const stops = bus1.route;
+      const srcIdx = stops.findIndex((s) => s.stop === sourceStop);
+      if (srcIdx === -1 || srcIdx >= stops.length - 1) continue;
+      const srcDep = stops[srcIdx].departureTime;
+      const bus1Id = getBusId(bus1);
+
+      for (let i = srcIdx + 1; i < stops.length; i++) {
+        const hub = stops[i].stop;
+        if (hub === destStop) continue;
+        const candidates = legsToDestByHub.get(hub);
+        if (!candidates) continue;
+
+        const hubArr = stops[i].departureTime;
+        const leg1Mins = calculateDurationMinutes(srcDep, hubArr);
+
+        for (const leg2 of candidates) {
+          const bus2Id = getBusId(leg2.bus);
+          if (bus1Id === bus2Id) continue;
+
+          const layoverMins = calculateDurationMinutes(hubArr, leg2.hubDep);
+          if (layoverMins < minLayoverMins || layoverMins > maxLayoverMins) {
+            continue;
+          }
+
+          const leg2Mins = calculateDurationMinutes(leg2.hubDep, leg2.destArr);
+          const totalMins = leg1Mins + layoverMins + leg2Mins;
+          const pairKey = `${bus1Id}|||${bus2Id}`;
+          const prev = bestByBusPair.get(pairKey);
+          if (!prev || totalMins < prev.totalMins) {
+            bestByBusPair.set(pairKey, {
+              bus1,
+              bus2: leg2.bus,
+              hub,
+              srcDep,
+              hubArr,
+              hubDep: leg2.hubDep,
+              destArr: leg2.destArr,
+              layoverMins,
+              totalMins,
+            });
+          }
+        }
+      }
+    }
+
+    return Array.from(bestByBusPair.values())
+      .sort((a, b) => {
+        if (a.totalMins !== b.totalMins) return a.totalMins - b.totalMins;
+        return compareTime(a.srcDep, b.srcDep);
+      })
+      .slice(0, 15);
+  }
+
   // Expose core helpers globally for compatibility
   window.getDepartureTime = getDepartureTime;
   window.compareTime = compareTime;
   window.hasBusRoute = hasBusRoute;
   window.calculateTimeTaken = calculateTimeTaken;
+  window.findConnectingRoutes = findConnectingRoutes;
 
   // =========================================================================
   // Application State & Indexes
@@ -118,11 +243,13 @@
     exploreSelectedStation: "",
     exploreSelectedDepot: "",
     stationPickerTarget: "source",
+    stationPickerActiveIdx: -1,
     lastSheetOpener: null,
     activeBusContext: null, // { bus, source, destination }
     filters: {
       sort: "departure",
       timeWindow: "all",
+      upcomingOnly: false,
       busTypes: [], // empty means all
     },
     draftFilters: null,
@@ -477,6 +604,7 @@
     let count = 0;
     if (state.filters.sort !== "departure") count += 1;
     if (state.filters.timeWindow !== "all") count += 1;
+    if (state.filters.upcomingOnly) count += 1;
     if (state.filters.busTypes.length > 0) count += state.filters.busTypes.length;
     return count;
   }
@@ -522,9 +650,13 @@
       hasBusRoute(bus, state.source, state.destination)
     );
 
+    const nowIstMins = getCurrentIstMinutes();
     const filteredMatches = rawMatches.filter((bus) => {
       const dep = getDepartureTime(bus, state.source);
       if (!matchesTimeWindow(dep, state.filters.timeWindow)) return false;
+      if (state.filters.upcomingOnly && timeToMinutes(dep) < nowIstMins) {
+        return false;
+      }
       if (state.filters.busTypes.length > 0) {
         const normalized = normalizeBusType(bus.busType);
         if (!state.filters.busTypes.includes(normalized)) return false;
@@ -573,13 +705,27 @@
     stateEl.innerHTML = "";
 
     if (rawMatches.length === 0) {
+      const connecting = findConnectingRoutes(state.source, state.destination);
+      if (connecting.length > 0) {
+        titleEl.textContent = `0 direct · ${connecting.length} connecting`;
+        subEl.textContent = `${state.source} → ${state.destination} (1 transfer)`;
+        const fragment = document.createDocumentFragment();
+        connecting.forEach((conn) => {
+          fragment.appendChild(
+            createTransferCard(conn, state.source, state.destination)
+          );
+        });
+        busListEl.appendChild(fragment);
+        return;
+      }
+
       stateEl.innerHTML = `
         <div class="state-box">
           <div class="state-icon">
             <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           </div>
-          <h3 class="state-title">No direct buses on this route</h3>
-          <p class="state-desc">No scheduled direct HRTC service in this dataset runs from ${escapeHtml(
+          <h3 class="state-title">No direct or 1-stop buses found</h3>
+          <p class="state-desc">No scheduled direct or single-transfer HRTC service in this dataset runs from ${escapeHtml(
             state.source
           )} to ${escapeHtml(
         state.destination
@@ -615,15 +761,97 @@
       return;
     }
 
+    // Identify next upcoming departure in IST
+    let nextBusId = null;
+    let bestUpcomingMins = Infinity;
+    filteredMatches.forEach((bus) => {
+      const depMins = timeToMinutes(getDepartureTime(bus, state.source));
+      if (depMins >= nowIstMins && depMins < bestUpcomingMins) {
+        bestUpcomingMins = depMins;
+        nextBusId = getBusId(bus);
+      }
+    });
+
     const fragment = document.createDocumentFragment();
     filteredMatches.forEach((bus) => {
-      fragment.appendChild(createBusCard(bus, state.source, state.destination));
+      fragment.appendChild(
+        createBusCard(
+          bus,
+          state.source,
+          state.destination,
+          getBusId(bus) === nextBusId
+        )
+      );
     });
     busListEl.appendChild(fragment);
   }
   window.searchBus = searchBus;
 
-  function createBusCard(bus, sourceStop, destStop) {
+  function createTransferCard(conn, sourceStop, destStop) {
+    const card = document.createElement("article");
+    card.className = "transfer-card";
+    card.innerHTML = `
+      <div class="transfer-header">
+        <div class="bus-badges">
+          <span class="badge badge--service">1 Transfer</span>
+          <span class="badge badge--deluxe">Via ${escapeHtml(conn.hub)}</span>
+        </div>
+        <span class="duration-label">Total ${escapeHtml(
+          formatMinutesDuration(conn.totalMins)
+        )}</span>
+      </div>
+
+      <button type="button" class="transfer-leg" data-leg="1">
+        <div class="list-row-main">
+          <div class="list-row-title">${escapeHtml(
+            formatTime(conn.srcDep)
+          )} ${escapeHtml(sourceStop)} → ${escapeHtml(
+      formatTime(conn.hubArr)
+    )} ${escapeHtml(conn.hub)}</div>
+          <div class="list-row-sub">Svc #${escapeHtml(
+            conn.bus1.serviceNo
+          )} · ${escapeHtml(conn.bus1.depotName)} · ${escapeHtml(
+      getShortBusTypeLabel(conn.bus1.busType)
+    )}</div>
+        </div>
+        <svg class="icon icon-sm" style="color:var(--text-muted);" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+
+      <div class="transfer-layover">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Change at ${escapeHtml(conn.hub)} · ${escapeHtml(
+      formatMinutesDuration(conn.layoverMins)
+    )} layover</span>
+      </div>
+
+      <button type="button" class="transfer-leg" data-leg="2">
+        <div class="list-row-main">
+          <div class="list-row-title">${escapeHtml(
+            formatTime(conn.hubDep)
+          )} ${escapeHtml(conn.hub)} → ${escapeHtml(
+      formatTime(conn.destArr)
+    )} ${escapeHtml(destStop)}</div>
+          <div class="list-row-sub">Svc #${escapeHtml(
+            conn.bus2.serviceNo
+          )} · ${escapeHtml(conn.bus2.depotName)} · ${escapeHtml(
+      getShortBusTypeLabel(conn.bus2.busType)
+    )}</div>
+        </div>
+        <svg class="icon icon-sm" style="color:var(--text-muted);" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    `;
+
+    card.querySelector('[data-leg="1"]').addEventListener("click", (e) => {
+      openBusDetailSheet(conn.bus1, sourceStop, conn.hub, e.currentTarget);
+    });
+    card.querySelector('[data-leg="2"]').addEventListener("click", (e) => {
+      openBusDetailSheet(conn.bus2, conn.hub, destStop, e.currentTarget);
+    });
+
+    return card;
+  }
+
+  function createBusCard(bus, sourceStop, destStop, isNextBus = false) {
     const depTime = getDepartureTime(bus, sourceStop);
     const arrTime = getDepartureTime(bus, destStop);
     const overnight = isOvernight(depTime, arrTime);
@@ -635,10 +863,15 @@
     const isSaved = isBusSaved(busId);
 
     const card = document.createElement("article");
-    card.className = "bus-card";
+    card.className = `bus-card${isNextBus ? " bus-card--next" : ""}`;
     card.innerHTML = `
       <div class="bus-card-top">
         <div class="bus-badges">
+          ${
+            isNextBus
+              ? '<span class="badge badge--next">Next Bus</span>'
+              : ""
+          }
           <span class="badge ${getBusTypeBadgeClass(bus.busType)}">${escapeHtml(
       getShortBusTypeLabel(bus.busType)
     )}</span>
@@ -804,6 +1037,7 @@
   function renderStationPickerList(query) {
     const listEl = document.getElementById("station-picker-list");
     if (!listEl) return;
+    state.stationPickerActiveIdx = -1;
 
     const q = query.trim().toUpperCase();
     let matches = [];
@@ -923,6 +1157,7 @@
     state.filters = {
       sort: "departure",
       timeWindow: "all",
+      upcomingOnly: false,
       busTypes: [],
     };
   }
@@ -931,6 +1166,7 @@
     state.draftFilters = {
       sort: state.filters.sort,
       timeWindow: state.filters.timeWindow,
+      upcomingOnly: state.filters.upcomingOnly,
       busTypes: [...state.filters.busTypes],
     };
 
@@ -972,6 +1208,10 @@
           btn.dataset.timeWindow === draft.timeWindow
         );
       });
+    const upcomingBtn = document.getElementById("filter-upcoming-toggle");
+    if (upcomingBtn) {
+      upcomingBtn.classList.toggle("route-chip--active", Boolean(draft.upcomingOnly));
+    }
     document
       .querySelectorAll("#filter-type-chips [data-bus-type]")
       .forEach((btn) => {
@@ -1250,6 +1490,7 @@
     const detailHeader = document.getElementById("explore-detail-header");
     const detailTitle = document.getElementById("explore-detail-title");
     const detailSub = document.getElementById("explore-detail-sub");
+    const stationActions = document.getElementById("explore-station-actions");
     const timetable = getTimetable();
 
     if (!resultsEl) return;
@@ -1276,6 +1517,7 @@
         .sort((a, b) => compareTime(a.time, b.time));
 
       detailHeader.classList.remove("hidden");
+      if (stationActions) stationActions.classList.remove("hidden");
       detailTitle.textContent = station;
       detailSub.textContent = `${departures.length} departure${
         departures.length === 1 ? "" : "s"
@@ -1287,9 +1529,13 @@
         return;
       }
 
+      const nowIstMins = getCurrentIstMinutes();
+      let nextMarked = false;
       const list = document.createElement("div");
       list.className = "list-card";
       departures.slice(0, 120).forEach(({ bus, time, dest }) => {
+        const isNext = !nextMarked && timeToMinutes(time) >= nowIstMins;
+        if (isNext) nextMarked = true;
         const row = document.createElement("button");
         row.type = "button";
         row.className = "list-row";
@@ -1297,7 +1543,11 @@
           <div class="list-row-main">
             <div class="list-row-title">${escapeHtml(
               formatTime(time)
-            )} → ${escapeHtml(dest)}</div>
+            )} → ${escapeHtml(dest)} ${
+          isNext
+            ? '<span class="badge badge--next" style="margin-left:6px;">Next</span>'
+            : ""
+        }</div>
             <div class="list-row-sub">Svc #${escapeHtml(
               bus.serviceNo
             )} · ${escapeHtml(bus.depotName)} · ${escapeHtml(
@@ -1330,6 +1580,7 @@
         });
 
       detailHeader.classList.remove("hidden");
+      if (stationActions) stationActions.classList.add("hidden");
       detailTitle.textContent = `${depot} Depot`;
       detailSub.textContent = `${services.length} scheduled service${
         services.length === 1 ? "" : "s"
@@ -1368,6 +1619,7 @@
     }
 
     detailHeader.classList.add("hidden");
+    if (stationActions) stationActions.classList.add("hidden");
 
     if (state.exploreTab === "stations") {
       const filtered = q
@@ -1521,7 +1773,34 @@
     return Date.now() - ts < sevenDaysMs;
   }
 
+  async function refreshCacheStatusUI() {
+    const badge = document.getElementById("pwa-cache-badge");
+    if (!badge) return;
+    if (!("caches" in window)) {
+      badge.classList.remove("is-ready");
+      badge.textContent = "Offline cache unsupported in this browser";
+      return;
+    }
+    try {
+      const keys = await caches.keys();
+      const appKey = keys.find((k) => k.startsWith("hrtc-timetable-"));
+      if (!appKey) {
+        badge.classList.remove("is-ready");
+        badge.textContent = "Offline cache not active yet";
+        return;
+      }
+      const cache = await caches.open(appKey);
+      const cachedRequests = await cache.keys();
+      badge.classList.add("is-ready");
+      badge.textContent = `Offline cache ready · ${cachedRequests.length} assets stored`;
+    } catch (_) {
+      badge.classList.remove("is-ready");
+      badge.textContent = "Could not inspect offline cache";
+    }
+  }
+
   function updatePwaStatusUI() {
+    refreshCacheStatusUI();
     const installed = isAppInstalled();
     const installBanner = document.getElementById("install-banner");
     const topbarInstall = document.getElementById("topbar-install-btn");
@@ -1623,6 +1902,9 @@
             const newWorker = reg.installing;
             if (!newWorker) return;
             newWorker.addEventListener("statechange", () => {
+              if (newWorker.state === "activated") {
+                refreshCacheStatusUI();
+              }
               if (
                 newWorker.state === "installed" &&
                 navigator.serviceWorker.controller
@@ -1634,6 +1916,7 @@
               }
             });
           });
+          refreshCacheStatusUI();
         })
         .catch(() => {
           // Non-fatal if SW registration fails in unsupported contexts
@@ -1718,6 +2001,38 @@
       stationClear.classList.toggle("hidden", !stationInput.value);
       renderStationPickerList(stationInput.value);
     });
+    stationInput.addEventListener("keydown", (e) => {
+      const rows = Array.from(
+        document.querySelectorAll("#station-picker-list .list-row")
+      );
+      if (rows.length === 0) return;
+
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        state.stationPickerActiveIdx =
+          (state.stationPickerActiveIdx + 1) % rows.length;
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        state.stationPickerActiveIdx =
+          state.stationPickerActiveIdx <= 0
+            ? rows.length - 1
+            : state.stationPickerActiveIdx - 1;
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const targetIdx =
+          state.stationPickerActiveIdx >= 0 ? state.stationPickerActiveIdx : 0;
+        if (rows[targetIdx]) rows[targetIdx].click();
+        return;
+      } else {
+        return;
+      }
+
+      rows.forEach((r, idx) => {
+        const active = idx === state.stationPickerActiveIdx;
+        r.classList.toggle("is-keyboard-active", active);
+        if (active) r.scrollIntoView({ block: "nearest" });
+      });
+    });
     stationClear.addEventListener("click", () => {
       stationInput.value = "";
       stationClear.classList.add("hidden");
@@ -1749,11 +2064,20 @@
       });
 
     document
+      .getElementById("filter-upcoming-toggle")
+      .addEventListener("click", () => {
+        if (!state.draftFilters) return;
+        state.draftFilters.upcomingOnly = !state.draftFilters.upcomingOnly;
+        syncFilterSheetUI();
+      });
+
+    document
       .getElementById("filter-reset-btn")
       .addEventListener("click", () => {
         state.draftFilters = {
           sort: "departure",
           timeWindow: "all",
+          upcomingOnly: false,
           busTypes: [],
         };
         syncFilterSheetUI();
@@ -1854,6 +2178,40 @@
         exploreInput.value = "";
         exploreClear.classList.add("hidden");
         renderExplore();
+      });
+
+    document
+      .getElementById("explore-set-from-btn")
+      .addEventListener("click", () => {
+        if (!state.exploreSelectedStation) return;
+        state.source = state.exploreSelectedStation;
+        updateStationTriggersUI();
+        switchView("search");
+        if (state.destination) searchBus();
+        else {
+          showToast(`From set to ${state.source}`);
+          openStationPicker(
+            "destination",
+            document.getElementById("destination-trigger")
+          );
+        }
+      });
+
+    document
+      .getElementById("explore-set-to-btn")
+      .addEventListener("click", () => {
+        if (!state.exploreSelectedStation) return;
+        state.destination = state.exploreSelectedStation;
+        updateStationTriggersUI();
+        switchView("search");
+        if (state.source) searchBus();
+        else {
+          showToast(`To set to ${state.destination}`);
+          openStationPicker(
+            "source",
+            document.getElementById("source-trigger")
+          );
+        }
       });
 
     // Sheet close buttons & backdrop clicks
