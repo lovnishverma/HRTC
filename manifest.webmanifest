@@ -1,0 +1,61 @@
+{
+  "name": "HRTC Bus Timetable — Himachal Schedule Finder",
+  "short_name": "HRTC Timetable",
+  "description": "Fast, offline-ready mobile timetable to search 980+ Himachal Pradesh HRTC bus routes, departure times, intermediate stops, and depot schedules.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f3f6fa",
+  "theme_color": "#0b3c6d",
+  "categories": ["travel", "navigation", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Search Buses",
+      "short_name": "Search",
+      "description": "Find buses between two stations",
+      "url": "./#search",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Explore Stations & Depots",
+      "short_name": "Explore",
+      "description": "Browse 858 stations and 30 depots",
+      "url": "./#explore",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Saved Routes",
+      "short_name": "Saved",
+      "description": "Open your bookmarked routes and buses",
+      "url": "./#saved",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

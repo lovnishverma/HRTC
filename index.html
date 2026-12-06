@@ -1,224 +1,477 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HRTC Bus Timetable</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/all.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-beta.1/dist/css/select2.min.css">
-  <link rel="icon" href="https://cdn.glitch.global/b0aef9ee-1059-488a-916d-1f2db02ccec7/favicon-16x16.png?v=1706602337630" type="image/x-icon" />
-  <style>
-    /* Common styles for all screen sizes */
-    body {
-      font-family: 'Arial', sans-serif;
-      background-color: #f8f9fa;
-      color: #343a40;
-    }
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>HRTC Bus Timetable — Himachal Pradesh Route &amp; Schedule Finder</title>
+  <meta name="description" content="Fast, offline-ready mobile timetable to search 980+ Himachal Pradesh HRTC bus routes, departure times, intermediate stops, and depot schedules.">
+  <meta name="theme-color" content="#0b3c6d" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="HRTC Timetable">
 
-    .container {
-      margin-top: 50px;
-      background-color: #ffffff;
-      border-radius: 10px;
-      box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
-      padding: 20px;
-    }
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
 
-    h3 {
-      color: #007bff;
-    }
-
-    .search-form {
-      margin-top: 20px;
-      background-color: #f8f9fa;
-      padding: 20px;
-      border-radius: 10px;
-      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-    }
-
-    .btn-primary,
-    .btn-secondary {
-      font-size: 18px;
-      margin-top: 10px;
-    }
-
-    #bus-table {
-      margin-top: 20px;
-    }
-
-    #result {
-      margin-top: 10px;
-    }
-
-    .footer {
-      margin-top: 50px;
-      background-color: #343a40;
-      box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
-      padding: 20px 0;
-      border-radius: 5px;
-      color: #fff;
-    }
-
-    .social-icon {
-      margin-right: 5px;
-      color: #007bff;
-    }
-
-    select.form-select {
-      color: #000;
-    }
-
-    select.form-select option:checked {
-      background-color: #e2e3e5;
-      color: #000;
-    }
-    
-    .form-select {
-      border: 1px solid #ced4da;
-      border-radius: 4px;
-      padding: 6px 12px;
-    }
-    
-    /* Responsive design for smaller screens (e.g., smartphones) */
-@media (max-width: 576px) {
-  /* Adjust styles for smaller screens here */
-}
-
-/* Responsive design for medium-sized screens (e.g., tablets) */
-@media (min-width: 577px) and (max-width: 768px) {
-  /* Adjust styles for medium-sized screens here */
-}
-
-
-    /* Responsive design for medium-sized screens (tablets) */
-    @media (min-width: 768px) {
-      .container {
-        margin-top: 50px;
-      }
-    }
-
-    /* Responsive design for large screens (desktops) */
-    @media (min-width: 992px) {
-      .search-form {
-        margin-top: 40px;
-      }
-
-      .btn-primary,
-      .btn-secondary {
-        margin-top: 20px;
-      }
-
-      #bus-table {
-        margin-top: 40px;
-      }
-
-      #result {
-        margin-top: 20px;
-      }
-    }
-
-    /* Responsive design for extra-large screens (large desktops) */
-    @media (min-width: 1200px) {
-      .container {
-        margin-top: 70px;
-      }
-
-      .search-form {
-        margin-top: 50px;
-      }
-
-      .btn-primary,
-      .btn-secondary {
-        margin-top: 30px;
-      }
-
-      #bus-table {
-        margin-top: 50px;
-      }
-
-      #result {
-        margin-top: 30px;
-      }
-    }
-  </style>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('hrtc_theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./style.css">
 </head>
-
 <body>
-  <div class="container">
-    <h3 class="mb-4 text-center">HRTC Bus Timetable</h3>
-    <div class="search-form">
-      <div class="row">
-        <div class="col-md-6">
-          <label for="source" class="form-label">Source Station:</label>
-          <select id="source" class="form-select" onchange="searchBuses(); hideOptions(this);">
-            <option value="" disabled selected>Select or Type Source Station</option>
-          </select>
-        </div>
-        <div class="col-md-6">
-          <label for="destination" class="form-label">Destination Station:</label>
-          <select id="destination" class="form-select" onchange="searchBuses(); hideOptions(this);">
-            <option value="" disabled selected>Select or Type Destination Station</option>
-          </select>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Top App Bar -->
+  <header class="app-bar">
+    <div class="app-bar-inner">
+      <div class="app-brand">
+        <img src="./icons/icon.svg" alt="" class="app-logo" width="34" height="34">
+        <div class="app-brand-text">
+          <span class="app-title">HRTC Timetable</span>
+          <span class="app-subtitle">Community Schedule Guide</span>
         </div>
       </div>
-      <div class="row mt-3">
-        <div class="col-md-6">
-          <button type="button" class="btn btn-primary w-100" onclick="searchBus()">
-            <i class="fas fa-search"></i> Search
-          </button>
-        </div>
-        <div class="col-md-6">
-          <button type="button" class="btn btn-secondary w-100" onclick="swapStations()">
-            <i class="fas fa-exchange-alt"></i> Swap Stations
-          </button>
+
+      <!-- Desktop Navigation -->
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <button type="button" class="desktop-nav-btn is-active" data-nav="search">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          Search
+        </button>
+        <button type="button" class="desktop-nav-btn" data-nav="explore">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+          Explore
+        </button>
+        <button type="button" class="desktop-nav-btn" data-nav="saved">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+          Saved
+        </button>
+        <button type="button" class="desktop-nav-btn" data-nav="info">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          Info
+        </button>
+      </nav>
+
+      <div class="app-bar-actions">
+        <span id="offline-pill" class="status-pill status-pill--offline hidden" role="status" aria-live="polite">
+          <span class="status-pill-dot" aria-hidden="true"></span>
+          Offline
+        </span>
+        <button type="button" id="topbar-install-btn" class="icon-btn hidden" aria-label="Install app" title="Install app">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button type="button" id="theme-toggle-btn" class="icon-btn" aria-label="Toggle dark or light theme" title="Toggle theme">
+          <svg id="theme-icon-sun" class="icon hidden" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg id="theme-icon-moon" class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contextual Banners -->
+  <div class="banner-stack">
+    <div id="offline-banner" class="app-banner app-banner--offline hidden" role="status" aria-live="polite">
+      <div class="app-banner-content">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/><path d="M5 13a10 10 0 0 1 5.24-2.76"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+        <div>
+          <p class="app-banner-title">You are offline</p>
+          <p class="app-banner-desc">Cached schedules work offline. External booking or web links need internet.</p>
         </div>
       </div>
     </div>
-    <div class="table-container mt-4">
-      <table id="bus-table" class="table table-bordered"></table>
-      <div id="result" class="mt-3"></div>
+
+    <div id="update-banner" class="app-banner app-banner--update hidden" role="status" aria-live="polite">
+      <div class="app-banner-content">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        <div>
+          <p class="app-banner-title">Update ready</p>
+          <p class="app-banner-desc">A newer version of HRTC Timetable is available.</p>
+        </div>
+      </div>
+      <div class="app-banner-actions">
+        <button type="button" id="update-apply-btn" class="btn btn-primary btn-sm">Update</button>
+      </div>
+    </div>
+
+    <div id="install-banner" class="app-banner app-banner--install hidden" role="region" aria-label="Install application">
+      <div class="app-banner-content">
+        <img src="./icons/icon-192.png" alt="" width="36" height="36" style="border-radius: 9px;">
+        <div>
+          <p class="app-banner-title">Install HRTC Timetable</p>
+          <p class="app-banner-desc">Quick home-screen access &amp; offline bus schedules.</p>
+        </div>
+      </div>
+      <div class="app-banner-actions">
+        <button type="button" id="install-dismiss-btn" class="btn btn-ghost btn-sm" aria-label="Dismiss install banner">Later</button>
+        <button type="button" id="install-accept-btn" class="btn btn-primary btn-sm">Install</button>
+      </div>
     </div>
   </div>
-  <footer class="footer text-center">
-    <div class="container">
-      <div class="row">
-        <div class="col-md-4">
-          <a href="https://www.instagram.com/lovnishofficial" target="_blank" class="text-white">
-            <i style="color:hotpink;" class="fab fa-instagram social-icon"></i><b style="color:hotpink;">Instagram</b>
-          </a>
+
+  <!-- Main Content -->
+  <main id="main-content" class="app-main">
+    <!-- ==================== VIEW 1: SEARCH ==================== -->
+    <section id="view-search" class="view-section is-active" aria-labelledby="hero-heading">
+      <div class="hero-card">
+        <svg class="hero-mountain-art" viewBox="0 0 240 120" fill="none" aria-hidden="true">
+          <path d="M0 120 L55 45 L105 85 L165 20 L240 120 Z" fill="#ffffff"/>
+          <path d="M90 120 L145 55 L195 95 L240 60 L240 120 Z" fill="#ffffff" opacity="0.5"/>
+        </svg>
+        <span class="hero-eyebrow">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+          Himachal Bus Timetable
+        </span>
+        <h1 id="hero-heading" class="hero-heading">Find HRTC bus timings across Himachal</h1>
+        <p class="hero-copy">Search 980 scheduled services across 858 stops and 30 depots. Unofficial reference timetable.</p>
+      </div>
+
+      <!-- Route Search Card -->
+      <form id="search-form" class="search-card" novalidate>
+        <div class="route-inputs-stack">
+          <button type="button" id="source-trigger" class="station-field" aria-haspopup="dialog" aria-expanded="false">
+            <span class="station-field-icon" aria-hidden="true"><span class="station-dot"></span></span>
+            <span class="station-field-label">From (Source Station)</span>
+            <span id="source-display" class="station-field-value is-placeholder">Select departure station</span>
+          </button>
+
+          <button type="button" id="swap-btn" class="swap-btn" aria-label="Swap source and destination stations" title="Swap stations">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 16-4-4 4-4"/><path d="M3 12h18"/><path d="m17 8 4 4-4 4"/></svg>
+          </button>
+
+          <button type="button" id="destination-trigger" class="station-field" aria-haspopup="dialog" aria-expanded="false">
+            <span class="station-field-icon" aria-hidden="true"><span class="station-dot station-dot--dest"></span></span>
+            <span class="station-field-label">To (Destination Station)</span>
+            <span id="destination-display" class="station-field-value is-placeholder">Select destination station</span>
+          </button>
         </div>
-        <div class="col-md-4">
-          <a href="https://www.facebook.com/lovnishofficial" target="_blank" class="text-white">
-            <i class="fab fa-facebook social-icon"></i><b style="color:blue;">Facebook</b>
-          </a>
+
+        <div class="search-actions">
+          <button type="submit" id="search-submit-btn" class="btn btn-primary btn-block">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            Search Buses
+          </button>
         </div>
-        <div class="col-md-4">
-         <a href="mailto:princelv84@gmail.com" target="_blank" class="text-white">
-            <i style="color:purple;" class="fa fa-envelope"></i><b style="color:#007bff;"> Email: princelv84@gmail.com</b>
-          </a>
+      </form>
+
+      <!-- Recent & Popular Routes -->
+      <div id="quick-routes-area">
+        <div id="recent-searches-block" class="hidden">
+          <div class="section-header">
+            <h2 class="section-title">Recent Searches</h2>
+            <button type="button" id="clear-recent-btn" class="btn btn-ghost btn-sm">Clear</button>
+          </div>
+          <div id="recent-chips" class="chip-row"></div>
+        </div>
+
+        <div id="popular-routes-block">
+          <div class="section-header">
+            <h2 class="section-title">Popular Corridors</h2>
+            <span class="section-meta">From dataset</span>
+          </div>
+          <div id="popular-chips" class="chip-row"></div>
         </div>
       </div>
+
+      <!-- Search Results Area -->
+      <section id="results-section" class="hidden" aria-live="polite">
+        <div class="results-toolbar">
+          <div>
+            <h2 id="results-title" class="results-summary-title">Matching Buses</h2>
+            <p id="results-subtitle" class="results-summary-sub"></p>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button type="button" id="save-route-btn" class="icon-btn" aria-label="Save this route" title="Save route" style="border:1px solid var(--border-subtle); background:var(--bg-surface);">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+            </button>
+            <button type="button" id="open-filter-btn" class="filter-trigger" aria-haspopup="dialog">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+              Filter &amp; Sort
+              <span id="active-filter-count" class="filter-badge hidden">0</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="bus-list" class="bus-list"></div>
+        <div id="results-state"></div>
+      </section>
+    </section>
+
+    <!-- ==================== VIEW 2: EXPLORE ==================== -->
+    <section id="view-explore" class="view-section" aria-labelledby="explore-heading">
+      <div class="section-header" style="margin-top:4px;">
+        <h1 id="explore-heading" class="section-title" style="font-size:1.25rem;">Explore Network</h1>
+        <span id="explore-count-meta" class="section-meta"></span>
+      </div>
+
+      <div class="segmented-control" role="tablist" aria-label="Explore categories">
+        <button type="button" class="segmented-btn is-active" role="tab" aria-selected="true" data-explore-tab="stations">Stations</button>
+        <button type="button" class="segmented-btn" role="tab" aria-selected="false" data-explore-tab="depots">Depots</button>
+        <button type="button" class="segmented-btn" role="tab" aria-selected="false" data-explore-tab="services">Services</button>
+      </div>
+
+      <div class="input-box">
+        <svg class="icon input-box-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <label for="explore-search-input" class="sr-only">Filter stations, depots, or service numbers</label>
+        <input type="search" id="explore-search-input" class="text-input" placeholder="Filter stations, depots, or service no..." autocomplete="off">
+        <button type="button" id="explore-clear-btn" class="input-clear-btn hidden" aria-label="Clear filter">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div id="explore-detail-header" class="hidden" style="margin-bottom:12px;">
+        <button type="button" id="explore-back-btn" class="btn btn-secondary btn-sm">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          Back
+        </button>
+        <h2 id="explore-detail-title" class="section-title" style="margin-top:10px;"></h2>
+        <p id="explore-detail-sub" class="results-summary-sub"></p>
+      </div>
+
+      <div id="explore-results"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: SAVED ==================== -->
+    <section id="view-saved" class="view-section" aria-labelledby="saved-heading">
+      <div class="section-header" style="margin-top:4px;">
+        <h1 id="saved-heading" class="section-title" style="font-size:1.25rem;">Saved</h1>
+        <span class="section-meta">Stored on device</span>
+      </div>
+
+      <div id="saved-routes-container"></div>
+      <div id="saved-buses-container" style="margin-top:18px;"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: INFO & SETTINGS ==================== -->
+    <section id="view-info" class="view-section" aria-labelledby="info-heading">
+      <div class="section-header" style="margin-top:4px;">
+        <h1 id="info-heading" class="section-title" style="font-size:1.25rem;">Settings &amp; Info</h1>
+      </div>
+
+      <!-- Preferences -->
+      <div class="card">
+        <h2 class="card-title">Preferences</h2>
+        <p class="card-subtitle">Customize display and timetable formatting.</p>
+
+        <div class="setting-row">
+          <div>
+            <div style="font-weight:600; font-size:0.92rem;">Appearance</div>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Light, dark, or device theme</div>
+          </div>
+          <div class="theme-pills" role="group" aria-label="Theme preference">
+            <button type="button" class="theme-pill" data-theme-choice="system">Auto</button>
+            <button type="button" class="theme-pill" data-theme-choice="light">Light</button>
+            <button type="button" class="theme-pill" data-theme-choice="dark">Dark</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div style="font-weight:600; font-size:0.92rem;">Time Format</div>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Dataset uses 24-hour clock</div>
+          </div>
+          <div class="theme-pills" role="group" aria-label="Time format preference">
+            <button type="button" class="theme-pill" data-time-choice="24h">24h</button>
+            <button type="button" class="theme-pill" data-time-choice="12h">12h</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- App & Offline Status -->
+      <div class="card">
+        <h2 class="card-title">App &amp; Offline Access</h2>
+        <p id="pwa-status-text" class="card-subtitle">Checking installation &amp; offline status...</p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" id="info-install-btn" class="btn btn-primary btn-sm">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Install App
+          </button>
+          <button type="button" id="info-check-update-btn" class="btn btn-secondary btn-sm">
+            Check for Updates
+          </button>
+        </div>
+
+        <div class="stats-grid" aria-label="Dataset summary">
+          <div class="stat-box">
+            <div class="stat-num" id="stat-buses">980</div>
+            <div class="stat-label">Services</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="stat-stations">858</div>
+            <div class="stat-label">Stations</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="stat-depots">30</div>
+            <div class="stat-label">Depots</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Disclaimer & Credits -->
+      <div class="card">
+        <h2 class="card-title">Important Notice</h2>
+        <p class="card-subtitle" style="margin-bottom:10px;">
+          This is an <strong>unofficial, open-source educational timetable viewer</strong> and is not affiliated with or endorsed by Himachal Road Transport Corporation (HRTC). Timings are from the static repository dataset and do not reflect live delays, cancellations, fares, or seat availability.
+        </p>
+        <p style="font-size:0.84rem; color:var(--text-secondary); margin:0 0 12px;">
+          For official ticket booking and live updates, please visit the official HRTC portal at
+          <a href="https://online.hrtchp.com/" target="_blank" rel="noopener noreferrer">online.hrtchp.com</a>.
+        </p>
+        <div style="border-top:1px solid var(--border-subtle); padding-top:12px; font-size:0.84rem; color:var(--text-secondary);">
+          <div style="font-weight:700; color:var(--text-primary); margin-bottom:6px;">Project Author — Lovnish Verma</div>
+          <div class="chip-row">
+            <a class="route-chip" href="https://github.com/lovnishverma/HRTC" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+            <a class="route-chip" href="mailto:princelv84@gmail.com">Email</a>
+            <a class="route-chip" href="https://www.instagram.com/lovnishofficial" target="_blank" rel="noopener noreferrer">Instagram</a>
+            <a class="route-chip" href="https://www.facebook.com/lovnishofficial" target="_blank" rel="noopener noreferrer">Facebook</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Persistent Bottom Navigation (Mobile / Tablet) -->
+  <nav class="bottom-nav" aria-label="Primary mobile navigation">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-item is-active" data-nav="search">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Search</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="explore">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+        <span>Explore</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="saved">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+        <span>Saved</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="info">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        <span>Info</span>
+      </button>
     </div>
-  </footer>
-  <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-beta.1/dist/js/select2.min.js"></script>
-  <script src="script.js"></script>
+  </nav>
 
- <script>
-  $(document).ready(function () {
-    $('#source, #destination').select2({
-      placeholder: "Type or Select Source Station"
-    });
+  <!-- ==================== SHEET 1: STATION PICKER ==================== -->
+  <div id="sheet-station" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="sheet-station-title" hidden>
+    <div class="sheet-panel sheet-panel--tall">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h2 id="sheet-station-title" class="sheet-title">Select Station</h2>
+        <button type="button" class="icon-btn" data-close-sheet="sheet-station" aria-label="Close station picker">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <div class="input-box">
+          <svg class="icon input-box-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <label for="station-search-input" class="sr-only">Search station name</label>
+          <input type="search" id="station-search-input" class="text-input" placeholder="Type station name (e.g., Shimla, Manali, Chandigarh)" autocomplete="off">
+          <button type="button" id="station-search-clear" class="input-clear-btn hidden" aria-label="Clear search">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div id="station-picker-list"></div>
+      </div>
+    </div>
+  </div>
 
-    $('#source, #destination').on('change', function (e) {
-      // Manually select the highlighted result
-      $(this).select2('close').trigger('select', { originalEvent: e });
-    });
-  });
-</script>
+  <!-- ==================== SHEET 2: FILTER & SORT ==================== -->
+  <div id="sheet-filter" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="sheet-filter-title" hidden>
+    <div class="sheet-panel">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h2 id="sheet-filter-title" class="sheet-title">Filter &amp; Sort</h2>
+        <button type="button" class="icon-btn" data-close-sheet="sheet-filter" aria-label="Close filters">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <div style="margin-bottom:16px;">
+          <h3 class="section-title" style="margin-bottom:8px;">Sort by</h3>
+          <div id="filter-sort-chips" class="chip-row">
+            <button type="button" class="route-chip route-chip--active" data-sort="departure">Earliest Departure</button>
+            <button type="button" class="route-chip" data-sort="duration">Shortest Duration</button>
+            <button type="button" class="route-chip" data-sort="service">Service No</button>
+          </div>
+        </div>
 
+        <div style="margin-bottom:16px;">
+          <h3 class="section-title" style="margin-bottom:8px;">Departure Time</h3>
+          <div id="filter-time-chips" class="chip-row">
+            <button type="button" class="route-chip route-chip--active" data-time-window="all">Any Time</button>
+            <button type="button" class="route-chip" data-time-window="morning">Morning (05:00–11:59)</button>
+            <button type="button" class="route-chip" data-time-window="afternoon">Afternoon (12:00–16:59)</button>
+            <button type="button" class="route-chip" data-time-window="evening">Evening (17:00–20:59)</button>
+            <button type="button" class="route-chip" data-time-window="night">Night (21:00–04:59)</button>
+          </div>
+        </div>
 
+        <div>
+          <h3 class="section-title" style="margin-bottom:8px;">Bus Type</h3>
+          <div id="filter-type-chips" class="chip-row"></div>
+        </div>
+      </div>
+      <div class="sheet-footer">
+        <button type="button" id="filter-reset-btn" class="btn btn-secondary" style="flex:1;">Reset</button>
+        <button type="button" id="filter-apply-btn" class="btn btn-primary" style="flex:2;">Apply Filters</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SHEET 3: BUS DETAILS & ROUTE TIMELINE ==================== -->
+  <div id="sheet-bus" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="sheet-bus-title" hidden>
+    <div class="sheet-panel sheet-panel--tall">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <h2 id="sheet-bus-title" class="sheet-title">Bus Details</h2>
+          <p id="sheet-bus-subtitle" class="results-summary-sub"></p>
+        </div>
+        <button type="button" class="icon-btn" data-close-sheet="sheet-bus" aria-label="Close bus details">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="sheet-bus-body" class="sheet-body"></div>
+      <div class="sheet-footer">
+        <button type="button" id="bus-detail-save-btn" class="btn btn-secondary" style="flex:1;">Save Bus</button>
+        <button type="button" id="bus-detail-share-btn" class="btn btn-primary" style="flex:1;">Share Timing</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SHEET 4: INSTALL GUIDE ==================== -->
+  <div id="sheet-install-guide" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="sheet-install-title" hidden>
+    <div class="sheet-panel">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h2 id="sheet-install-title" class="sheet-title">Install HRTC Timetable</h2>
+        <button type="button" class="icon-btn" data-close-sheet="sheet-install-guide" aria-label="Close install instructions">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="sheet-install-body" class="sheet-body"></div>
+      <div class="sheet-footer">
+        <button type="button" class="btn btn-primary btn-block" data-close-sheet="sheet-install-guide">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Toast Notification -->
+  <div id="app-toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script defer src="./data/timetable.js"></script>
+  <script defer src="./script.js"></script>
 </body>
-
 </html>

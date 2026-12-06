@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="HRTC Bus Timetable icon">
+  <rect width="512" height="512" rx="112" fill="#0B3C6D"/>
+  <ellipse cx="256" cy="90" rx="300" ry="220" fill="#0F4C81"/>
+  <path d="M40 380 L145 230 L248 315 L360 190 L472 380 Z" fill="#0F766E" opacity="0.88"/>
+  <path d="M145 230 L122 262 L145 254 L168 266 Z" fill="#E0F2FE" opacity="0.75"/>
+  <path d="M360 190 L332 230 L360 218 L388 234 Z" fill="#E0F2FE" opacity="0.75"/>
+  <rect x="136" y="118" width="240" height="252" rx="38" fill="#FFFFFF"/>
+  <rect x="196" y="135" width="120" height="24" rx="10" fill="#0B3C6D"/>
+  <rect x="162" y="178" width="188" height="100" rx="16" fill="#0F4C81"/>
+  <path d="M186 190 L218 190 L186 266 L172 266 Z" fill="#93C5FD" opacity="0.32"/>
+  <rect x="114" y="196" width="22" height="50" rx="8" fill="#E2E8F0"/>
+  <rect x="376" y="196" width="22" height="50" rx="8" fill="#E2E8F0"/>
+  <circle cx="188" cy="322" r="19" fill="#F59E0B"/>
+  <circle cx="324" cy="322" r="19" fill="#F59E0B"/>
+  <rect x="224" y="316" width="64" height="12" rx="6" fill="#94A3B8"/>
+  <rect x="158" y="370" width="46" height="32" rx="10" fill="#0F172A"/>
+  <rect x="308" y="370" width="46" height="32" rx="10" fill="#0F172A"/>
+  <rect x="104" y="408" width="304" height="12" rx="6" fill="#14B8A6"/>
+</svg>

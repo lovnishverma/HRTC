@@ -1,101 +1,79 @@
-# 🚌 HRTC Bus Timetable
+# 🚌 HRTC Bus Timetable (PWA)
 
-A simple and elegant responsive web application to search and view **Himachal Road Transport Corporation (HRTC)** bus timetables.
-This project uses **HTML**, **Bootstrap 5**, **Font Awesome**, **jQuery**, and **Select2** for enhanced UI/UX.
+A mobile-first, offline-ready Progressive Web App (PWA) to search and explore **Himachal Road Transport Corporation (HRTC)** scheduled bus timetables across **980 services**, **858 stations**, and **30 depots**.
 
-# This is also availabe as android app:
+> **Disclaimer:** This is an **unofficial, open-source educational timetable viewer** and is not affiliated with or endorsed by Himachal Road Transport Corporation (HRTC). Timings come from the static dataset in this repository and do not reflect live delays, fares, or seat availability. For official ticket booking, visit [online.hrtchp.com](https://online.hrtchp.com/).
 
-[View on Amazon app store](https://www.amazon.com/Lovnish-Verma-HimaBusTracker/dp/B0CTMWK6XM/ref=sr_1_1?dib=eyJ2IjoiMSJ9.z1xNz85KMLGuvmYVUjdRHA.uCIAedyftF-DBbcQ1HNdm33oCjSeSlRstkrfq7-nOPM&dib_tag=se&qid=1752429985&refinements=p_4%3ALovnish+Verma&s=mobile-apps&sr=1-1)
+Also available as an Android app: [View on Amazon App Store](https://www.amazon.com/Lovnish-Verma-HimaBusTracker/dp/B0CTMWK6XM/)
 
-## 🚩 Features
+---
 
-✅ Beautiful responsive design (Bootstrap 5)
+## ✨ Features
 
-✅ Source/Destination station selection with search (Select2)
-
-✅ Swap source and destination feature
-
-✅ Dynamic bus table display
-
-✅ Font Awesome icons for a modern UI
-
-✅ Clean footer with contact/social links
-
-✅ Fully mobile responsive
+- **Mobile-First Native App UI**: Bottom navigation (`Search`, `Explore`, `Saved`, `Info`), bottom sheets for station search and filters, safe-area support, and responsive desktop layout.
+- **Fast Station Search & Swap**: Instant search across 858 stations with major Himachal hubs, recent searches, popular corridors, and one-tap source/destination swap.
+- **Filter, Sort & Route Timeline**: Sort by earliest departure, shortest duration, or service number; filter by bus type and time window; inspect full stop-by-stop route timelines.
+- **Network Explorer & Bookmarks**: Browse all 858 stations (with per-stop departure boards), 30 depots, and 980 services; save favorite routes and buses locally on your device.
+- **Themes & Time Format**: Light, Dark, and System theme modes plus 24-hour / 12-hour clock toggle.
+- **Installable Offline PWA**: Web App Manifest, maskable and standard app icons, Service Worker (`sw.js`) app-shell caching, custom offline fallback (`offline.html`), install prompt UX, and update notifications.
 
 ---
 
 ## 📂 Project Structure
 
-```bash
-HRTC-Bus-Timetable/
-├── index.html        # Main HTML file (your provided code)
-├── script.js         # JavaScript logic (to be implemented by user)
-├── style.css         # (Optional) External CSS if separated
-├── assets/           # Any assets like images/icons if needed
-└── README.md         # This file
+```text
+HRTC/
+├── index.html            # Main responsive PWA shell
+├── style.css             # Mobile-first light/dark design system
+├── script.js             # Application controller, filters, sheets & PWA lifecycle
+├── data/
+│   └── timetable.js      # 980 HRTC services & 858 stops dataset
+├── manifest.webmanifest  # PWA manifest & app shortcuts
+├── sw.js                 # Service worker for offline caching & updates
+├── offline.html          # Dedicated offline fallback page
+├── 404.html              # Custom 404 page
+├── icons/                # App icons (SVG, 192x192, 512x512, maskable, apple-touch)
+├── LICENSE
+└── README.md
 ```
 
 ---
 
-## 🚀 How to Run This Project
+## 🚀 How to Run Locally
 
-1️⃣ Clone or download this repository.
+Because Service Workers and PWA installation require HTTP(S) (not `file://`), serve the repository with any static HTTP server:
 
-2️⃣ Ensure you have an internet connection for external CDN libraries:
+```bash
+# Python 3
+python -m http.server 4173
 
-* Bootstrap
-* Font Awesome
-* Select2
-* jQuery
+# or Node.js
+npx serve -l 4173
+```
 
-3️⃣ Open `index.html` in your browser.
-
----
-
-## 📸 Screenshots
-
-
-
-| Search Page                                                     | Result Example                                                     |
-| --------------------------------------------------------------- | ------------------------------------------------------------------ |
-| ![Search](https://github.com/user-attachments/assets/41654e2a-4735-4c26-a10d-ee31ae718e9f) | ![Results](https://github.com/user-attachments/assets/3b6e67aa-0049-4cab-a39b-930db4ff0073) |
+Then open [http://localhost:4173/](http://localhost:4173/) in your browser.
 
 ---
 
 ## 🔧 Technologies Used
 
-* **HTML5**
-* **CSS3 / Bootstrap 5.2**
-* **Font Awesome 6**
-* **jQuery 3.6**
-* **Select2**
-
----
-
-## 🔨 To-Do (Suggestions for Improvement)
-
-* Backend API to fetch live HRTC data
-* Real-time route suggestions
-* User feedback form
-* PWA (Progressive Web App) support
+- **HTML5** (Semantic markup & accessible dialogs)
+- **CSS3** (Custom properties, light/dark themes, safe-area & responsive layout)
+- **Vanilla JavaScript** (Zero external runtime dependencies)
+- **Progressive Web App APIs** (Service Worker, Cache Storage, Web App Manifest)
 
 ---
 
 ## 🙋 Contact
 
 Created by **Lovnish Verma**
-📧 Email: [princelv84@gmail.com](mailto:princelv84@gmail.com)
-🌐 [Portfolio](https://lovnishverma.github.io/)
-📷 [Instagram](https://www.instagram.com/lovnishofficial)
-📘 [Facebook](https://www.facebook.com/lovnishofficial)
+- 📧 Email: [princelv84@gmail.com](mailto:princelv84@gmail.com)
+- 🌐 Portfolio: [lovnishverma.github.io](https://lovnishverma.github.io/)
+- 📷 Instagram: [@lovnishofficial](https://www.instagram.com/lovnishofficial)
+- 📘 Facebook: [@lovnishofficial](https://www.facebook.com/lovnishofficial)
 
 ---
 
-## 📄 License 🦄
+## 📄 License
 
-This project is for **educational purposes only**.
-You may modify it freely for personal or academic use.
-
----
-
+This project is for **educational purposes only**. See [LICENSE](LICENSE) for details.
